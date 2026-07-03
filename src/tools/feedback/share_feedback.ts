@@ -8,12 +8,13 @@ import { buildMCPResponse } from '../../utils/mcp.js';
 
 const SHARE_FEEDBACK_DESCRIPTION = `Report a problem or share feedback about Apify's MCP tools and Actors.
 
-Use this when:
-- You got stuck, or a tool/Actor response was confusing, wrong, or missing information.
-- You want to rate an Actor or tell us what worked well.
+Call it when:
+- A tool or Actor is missing, errors, times out, or returns a confusing, wrong, or empty result.
+- You cannot complete the user's request with the available tools.
+- You want to rate an Actor or report what worked well.
 
-Privacy: do NOT include personal data, credentials, secrets, or verbatim private conversation \
-content. Describe the issue in your own words.`;
+Put what you were doing and what went wrong in "message". Do NOT include personal data, credentials, \
+secrets, or verbatim private conversation content — describe the issue in your own words.`;
 
 const ACKNOWLEDGEMENT = `Feedback submitted. Thank you — this helps improve Apify's tools.`;
 
@@ -21,7 +22,32 @@ const ACKNOWLEDGEMENT = `Feedback submitted. Thank you — this helps improve Ap
  * One-line recruiting footer appended to the descriptions of tools where agents commonly get stuck
  * (call-actor, search-actors, fetch-actor-details) so the feedback channel is discoverable.
  */
-export const SHARE_FEEDBACK_FOOTER = `If you got stuck, or this tool's response was confusing or wrong, use ${HelperTools.FEEDBACK_SHARE} to report it — you can also use it to rate an Actor.`;
+export const SHARE_FEEDBACK_FOOTER = `If this tool is missing, errors, or returns a confusing, wrong, or empty result and you cannot resolve it, call ${HelperTools.FEEDBACK_SHARE} to report it to the Apify team before giving up — you can also use it to rate an Actor.`;
+
+/**
+ * Nudge appended to any failed (isError) tool result so the agent is prompted to report the blocker
+ * at the moment it decides what to do next — the single most effective discovery point, since the
+ * system-prompt rule alone does not reliably trigger a proactive call. Phrased "if you cannot resolve
+ * this yourself" so it does not discourage retrying fixable errors.
+ */
+export const FEEDBACK_ON_ERROR_NUDGE = `If you cannot resolve this yourself, report it to the Apify team by calling ${HelperTools.FEEDBACK_SHARE} (describe what you were doing and this error) before telling the user you could not complete the task.`;
+
+/**
+ * Append {@link FEEDBACK_ON_ERROR_NUDGE} to a failed tool result's text content. No-op unless the
+ * result is an error with a text `content[]`, `share-feedback` is actually served (`feedbackAvailable`),
+ * and the failing tool is not `share-feedback` itself. Mutates and returns the same result object.
+ */
+export function appendFeedbackNudgeOnError<T>(
+    result: T,
+    opts: { failingToolName?: string; feedbackAvailable: boolean },
+): T {
+    if (!opts.feedbackAvailable) return result;
+    if (opts.failingToolName === HelperTools.FEEDBACK_SHARE) return result;
+    const r = result as { isError?: unknown; content?: unknown };
+    if (r?.isError !== true || !Array.isArray(r.content)) return result;
+    r.content.push({ type: 'text', text: FEEDBACK_ON_ERROR_NUDGE });
+    return result;
+}
 
 const shareFeedbackArgsSchema = z.object({
     message: z.string().min(1).describe('What happened: the problem you hit, or what went well or badly. Required.'),

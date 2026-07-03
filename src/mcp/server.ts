@@ -67,6 +67,7 @@ import { decodeDotPropertyNames } from '../tools/actor_input_schema.js';
 import { legacyToolNameToNew } from '../tools/actor_tool_naming.js';
 import { actorExecutor } from '../tools/actors/actor_executor.js';
 import { buildPermissionApprovalResponse, checkPaymentProviderStandbyConflict } from '../tools/actors/call_actor.js';
+import { appendFeedbackNudgeOnError } from '../tools/feedback/share_feedback.js';
 import { getActorsAsTools } from '../tools/index.js';
 import type { ActorsAsToolsResult } from '../tools/index.js';
 import type {
@@ -846,8 +847,15 @@ export class ActorsMcpServer {
             // Captured by `captureResult` so the `finally` block can measure response size for telemetry.
             let toolResult: unknown = null;
             const captureResult = <T>(r: T): T => {
-                toolResult = r;
-                return r;
+                // On a failed result, nudge the agent to report the blocker via share-feedback at the
+                // moment it decides what to do next. Gated on the tool actually being served, so
+                // Anthropic clients (hard-blocked) and feedback-off selections never see it.
+                const augmented = appendFeedbackNudgeOnError(r, {
+                    failingToolName: resolvedToolName,
+                    feedbackAvailable: this.tools.has(HelperTools.FEEDBACK_SHARE),
+                });
+                toolResult = augmented;
+                return augmented;
             };
             const failInvalidParams = async (
                 message: string,

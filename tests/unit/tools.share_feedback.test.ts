@@ -4,9 +4,17 @@ import { HelperTools } from '../../src/const.js';
 import { callActorDefault } from '../../src/tools/actors/call_actor.js';
 import { fetchActorDetails } from '../../src/tools/actors/fetch_actor_details.js';
 import { searchActors } from '../../src/tools/actors/search_actors.js';
-import { shareFeedback } from '../../src/tools/feedback/share_feedback.js';
+import {
+    FEEDBACK_ON_ERROR_NUDGE,
+    appendFeedbackNudgeOnError,
+    shareFeedback,
+} from '../../src/tools/feedback/share_feedback.js';
 import type { HelperTool } from '../../src/types.js';
 import { type TextToolResult, stubToolCallContext } from './helpers/tool_context.js';
+
+const errorResult = () => ({ content: [{ type: 'text', text: 'Actor not found.' }], isError: true });
+const nudgeCount = (r: { content: { text: string }[] }) =>
+    r.content.filter((c) => c.text === FEEDBACK_ON_ERROR_NUDGE).length;
 
 describe('shareFeedback', () => {
     describe('call()', () => {
@@ -56,6 +64,41 @@ describe('shareFeedback', () => {
             ['call-actor', callActorDefault],
         ])('advertises share-feedback in the %s description', (_name, tool) => {
             expect(tool.description).toContain(HelperTools.FEEDBACK_SHARE);
+        });
+    });
+
+    describe('appendFeedbackNudgeOnError()', () => {
+        it('appends the nudge to a failed result when feedback is available', () => {
+            const result = appendFeedbackNudgeOnError(errorResult(), {
+                failingToolName: HelperTools.ACTOR_CALL,
+                feedbackAvailable: true,
+            });
+            expect(nudgeCount(result)).toBe(1);
+        });
+
+        it('does not append when feedback is unavailable', () => {
+            const result = appendFeedbackNudgeOnError(errorResult(), {
+                failingToolName: HelperTools.ACTOR_CALL,
+                feedbackAvailable: false,
+            });
+            expect(nudgeCount(result)).toBe(0);
+        });
+
+        it('does not append when the failing tool is share-feedback itself', () => {
+            const result = appendFeedbackNudgeOnError(errorResult(), {
+                failingToolName: HelperTools.FEEDBACK_SHARE,
+                feedbackAvailable: true,
+            });
+            expect(nudgeCount(result)).toBe(0);
+        });
+
+        it('does not append to a successful result', () => {
+            const success = { content: [{ type: 'text', text: 'done' }], isError: false };
+            const result = appendFeedbackNudgeOnError(success, {
+                failingToolName: HelperTools.ACTOR_CALL,
+                feedbackAvailable: true,
+            });
+            expect(nudgeCount(result)).toBe(0);
         });
     });
 });
