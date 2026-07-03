@@ -53,7 +53,7 @@ import {
     DEFAULT_TELEMETRY_ENABLED,
     DEFAULT_TELEMETRY_ENV,
     FAILURE_CATEGORY,
-    HelperTools,
+    HELPER_TOOLS,
     TOOL_STATUS,
 } from '../const.js';
 import { prepareToolCallContext } from '../payments/helpers.js';
@@ -82,7 +82,7 @@ import type {
     ToolEntry,
     ToolStatus,
 } from '../types.js';
-import { ServerMode, TOOL_TYPE } from '../types.js';
+import { SERVER_MODE, TOOL_TYPE } from '../types.js';
 import { isPermissionApprovalError, remoteMcpFailureDetail } from '../utils/apify_errors.js';
 import { getHttpStatusCode, isMcpClientFaultMessage, logHttpError, sanitizeMezmoMessage } from '../utils/logging.js';
 import {
@@ -186,7 +186,7 @@ export class ActorsMcpServer {
      * Finalized inside the `initialize` request handler (see constructor) once the
      * client's capabilities are known. Effectively set-once per connection.
      */
-    public serverMode: ServerMode;
+    public serverMode: SERVER_MODE;
     /**
      * Raw option captured from `options.serverMode` (or the legacy `uiMode`). Re-resolved
      * inside the initialize handler when set to `'auto'`; explicit `'default'`/`'apps'`
@@ -350,7 +350,7 @@ export class ActorsMcpServer {
             // Tools are final here (updateToolsAfterServerModeResolved ran above, after the
             // Anthropic hard-block applied), so tool presence is the ground truth for whether to
             // advertise share-feedback in the instructions.
-            result.instructions = getServerInstructions(this.serverMode, this.tools.has(HelperTools.FEEDBACK_SHARE));
+            result.instructions = getServerInstructions(this.serverMode, this.tools.has(HELPER_TOOLS.FEEDBACK_SHARE));
             return result;
         });
     }
@@ -566,7 +566,7 @@ export class ActorsMcpServer {
         // point keeps it both unlistable and uncallable.
         const blockFeedback = isAnthropicClient(this.options.initializeRequestData);
         for (const tool of tools) {
-            if (blockFeedback && tool.name === HelperTools.FEEDBACK_SHARE) continue;
+            if (blockFeedback && tool.name === HELPER_TOOLS.FEEDBACK_SHARE) continue;
             const stored = this.options.paymentProvider ? this.options.paymentProvider.decorateToolSchema(tool) : tool;
             this.tools.set(stored.name, stored);
         }
@@ -852,7 +852,7 @@ export class ActorsMcpServer {
                 // Anthropic clients (hard-blocked) and feedback-off selections never see it.
                 const augmented = appendFeedbackNudgeOnError(r, {
                     failingToolName: resolvedToolName,
-                    feedbackAvailable: this.tools.has(HelperTools.FEEDBACK_SHARE),
+                    feedbackAvailable: this.tools.has(HELPER_TOOLS.FEEDBACK_SHARE),
                 });
                 toolResult = augmented;
                 return augmented;
@@ -945,7 +945,7 @@ export class ActorsMcpServer {
                     await failInvalidParams(
                         dedent`
                     Missing arguments for tool "${name}".
-                    Please provide the required arguments for this tool. Check the tool's input schema using ${HelperTools.ACTOR_GET_DETAILS} tool to see what parameters are required.
+                    Please provide the required arguments for this tool. Check the tool's input schema using ${HELPER_TOOLS.ACTOR_GET_DETAILS} tool to see what parameters are required.
                 `,
                         {
                             failure_category: FAILURE_CATEGORY.INVALID_INPUT,
@@ -988,7 +988,7 @@ export class ActorsMcpServer {
                         dedent`
                     Invalid arguments for tool "${tool.name}".
                     Validation errors: ${errorMessages}.
-                    Please check the tool's input schema using ${HelperTools.ACTOR_GET_DETAILS} tool and ensure all required parameters are provided with correct types and values.
+                    Please check the tool's input schema using ${HELPER_TOOLS.ACTOR_GET_DETAILS} tool and ensure all required parameters are provided with correct types and values.
                 `,
                         {
                             failure_category: FAILURE_CATEGORY.INVALID_INPUT,
@@ -1022,7 +1022,7 @@ export class ActorsMcpServer {
                 // `taskSupport: 'optional'`, so without this both paths would 402 by default.
                 const { paymentProvider } = this.options;
                 const isCallActorTool =
-                    tool.name === HelperTools.ACTOR_CALL || tool.name === HelperTools.ACTOR_CALL_WIDGET;
+                    tool.name === HELPER_TOOLS.ACTOR_CALL || tool.name === HELPER_TOOLS.ACTOR_CALL_WIDGET;
                 const actorArg = (toolArgs as { actor?: unknown } | undefined)?.actor;
 
                 const standbyRejection =
@@ -1107,7 +1107,7 @@ export class ActorsMcpServer {
                     // Tools that may emit notifications/progress during a sync wait must be opted in here.
                     // call-actor: emits during start+waitForFinish. get-actor-run: emits when waitSecs > 0.
                     const progressTrackerOptIn =
-                        tool.name === HelperTools.ACTOR_CALL || tool.name === HelperTools.ACTOR_RUNS_GET;
+                        tool.name === HELPER_TOOLS.ACTOR_CALL || tool.name === HELPER_TOOLS.ACTOR_RUNS_GET;
                     const progressTracker = progressTrackerOptIn
                         ? createProgressTracker(progressToken, extra.sendNotification)
                         : null;
@@ -1422,7 +1422,7 @@ export class ActorsMcpServer {
             // A successful share-feedback call also emits a dedicated feedback event carrying the
             // submission. A downstream Segment destination fans it out to Slack/GitHub.
             if (
-                params.toolName === HelperTools.FEEDBACK_SHARE &&
+                params.toolName === HELPER_TOOLS.FEEDBACK_SHARE &&
                 params.toolStatus === TOOL_STATUS.SUCCEEDED &&
                 params.args
             ) {
@@ -1888,7 +1888,7 @@ export class ActorsMcpServer {
      * Resolves widgets and determines which ones are ready to be served.
      */
     private async resolveWidgets(): Promise<void> {
-        if (this.serverMode !== ServerMode.APPS) {
+        if (this.serverMode !== SERVER_MODE.APPS) {
             return;
         }
 

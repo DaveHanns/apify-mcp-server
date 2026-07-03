@@ -2,10 +2,10 @@ import { InMemoryTaskStore } from '@modelcontextprotocol/sdk/experimental/tasks/
 import type { InitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { HelperTools } from '../../src/const.js';
+import { HELPER_TOOLS } from '../../src/const.js';
 import { ActorsMcpServer } from '../../src/mcp/server.js';
 import { shareFeedback } from '../../src/tools/feedback/share_feedback.js';
-import { ServerMode } from '../../src/types.js';
+import { SERVER_MODE } from '../../src/types.js';
 
 type InitHandler = (req: InitializeRequest, ctx: unknown) => Promise<unknown>;
 
@@ -13,7 +13,7 @@ function makeServer(): ActorsMcpServer {
     return new ActorsMcpServer({
         taskStore: new InMemoryTaskStore(),
         setupSigintHandler: false,
-        serverMode: ServerMode.DEFAULT,
+        serverMode: SERVER_MODE.DEFAULT,
         telemetry: { enabled: false },
     });
 }
@@ -63,7 +63,7 @@ describe('share-feedback client gating', () => {
 
         server.upsertTools([shareFeedback]);
 
-        expect(server.tools.has(HelperTools.FEEDBACK_SHARE)).toBe(false);
+        expect(server.tools.has(HELPER_TOOLS.FEEDBACK_SHARE)).toBe(false);
     });
 
     it('keeps share-feedback for a non-Anthropic client', async () => {
@@ -72,6 +72,6 @@ describe('share-feedback client gating', () => {
 
         server.upsertTools([shareFeedback]);
 
-        expect(server.tools.has(HelperTools.FEEDBACK_SHARE)).toBe(true);
+        expect(server.tools.has(HELPER_TOOLS.FEEDBACK_SHARE)).toBe(true);
     });
 });

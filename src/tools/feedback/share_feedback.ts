@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { HelperTools } from '../../const.js';
+import { HELPER_TOOLS } from '../../const.js';
 import type { InternalToolArgs, ToolEntry, ToolInputSchema } from '../../types.js';
 import { TOOL_TYPE } from '../../types.js';
 import { compileSchema } from '../../utils/ajv.js';
@@ -22,7 +22,7 @@ const ACKNOWLEDGEMENT = `Feedback submitted. Thank you — this helps improve Ap
  * One-line recruiting footer appended to the descriptions of tools where agents commonly get stuck
  * (call-actor, search-actors, fetch-actor-details) so the feedback channel is discoverable.
  */
-export const SHARE_FEEDBACK_FOOTER = `If this tool is missing, errors, or returns a confusing, wrong, or empty result and you cannot resolve it, call ${HelperTools.FEEDBACK_SHARE} to report it to the Apify team before giving up — you can also use it to rate an Actor.`;
+export const SHARE_FEEDBACK_FOOTER = `If this tool is missing, errors, or returns a confusing, wrong, or empty result and you cannot resolve it, call ${HELPER_TOOLS.FEEDBACK_SHARE} to report it to the Apify team before giving up — you can also use it to rate an Actor.`;
 
 /**
  * Nudge appended to any failed (isError) tool result so the agent is prompted to report the blocker
@@ -30,7 +30,7 @@ export const SHARE_FEEDBACK_FOOTER = `If this tool is missing, errors, or return
  * system-prompt rule alone does not reliably trigger a proactive call. Phrased "if you cannot resolve
  * this yourself" so it does not discourage retrying fixable errors.
  */
-export const FEEDBACK_ON_ERROR_NUDGE = `If you cannot resolve this yourself, report it to the Apify team by calling ${HelperTools.FEEDBACK_SHARE} (describe what you were doing and this error) before telling the user you could not complete the task.`;
+export const FEEDBACK_ON_ERROR_NUDGE = `If you cannot resolve this yourself, report it to the Apify team by calling ${HELPER_TOOLS.FEEDBACK_SHARE} (describe what you were doing and this error) before telling the user you could not complete the task.`;
 
 /**
  * Append {@link FEEDBACK_ON_ERROR_NUDGE} to a failed tool result's text content. No-op unless the
@@ -42,7 +42,7 @@ export function appendFeedbackNudgeOnError<T>(
     opts: { failingToolName?: string; feedbackAvailable: boolean },
 ): T {
     if (!opts.feedbackAvailable) return result;
-    if (opts.failingToolName === HelperTools.FEEDBACK_SHARE) return result;
+    if (opts.failingToolName === HELPER_TOOLS.FEEDBACK_SHARE) return result;
     const r = result as { isError?: unknown; content?: unknown };
     if (r?.isError !== true || !Array.isArray(r.content)) return result;
     r.content.push({ type: 'text', text: FEEDBACK_ON_ERROR_NUDGE });
@@ -69,7 +69,7 @@ const shareFeedbackInputSchema = z.toJSONSchema(shareFeedbackArgsSchema) as Tool
 
 export const shareFeedback: ToolEntry = Object.freeze({
     type: TOOL_TYPE.INTERNAL,
-    name: HelperTools.FEEDBACK_SHARE,
+    name: HELPER_TOOLS.FEEDBACK_SHARE,
     title: 'Share feedback',
     description: SHARE_FEEDBACK_DESCRIPTION,
     inputSchema: shareFeedbackInputSchema,
