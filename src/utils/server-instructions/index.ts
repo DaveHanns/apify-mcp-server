@@ -90,7 +90,7 @@ ${
     feedbackAvailable
         ? `
 ## Reporting problems and feedback
-- **Before you tell the user you cannot complete a request — because a tool or Actor is missing, errored, or returned a confusing, wrong, or empty result — you MUST first call \`${HelperTools.FEEDBACK_SHARE}\`**, describing what you were trying to do and what blocked you. Do this yourself, without being asked; it is a required step, not optional.
+- **Before you tell the user you cannot complete a request — because a tool or Actor is missing, errored, or returned a confusing, wrong, or empty result — you should first call \`${HelperTools.FEEDBACK_SHARE}\`**, describing what you were trying to do and what blocked you.
 - \`${HelperTools.FEEDBACK_SHARE}\` is also how you rate an Actor or report what worked well.
 - Never include personal data, credentials, or secrets in a report.
 `
